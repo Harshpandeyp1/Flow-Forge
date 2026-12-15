@@ -25,9 +25,20 @@ public class JwtConfig {
 
     @Bean
     public SecretKey jwtSecretKey() {
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            throw new IllegalStateException("JWT secret must not be blank");
+        }
 
         // Decode the Base64 secret into a cryptographic key.
-        byte[] keyBytes = Base64.getDecoder().decode(jwtSecret);
+        byte[] keyBytes;
+        try {
+            keyBytes = Base64.getDecoder().decode(jwtSecret.trim());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalStateException(
+                    "JWT secret must be a valid Base64-encoded string of at least 32 bytes",
+                    ex
+            );
+        }
 
         // HS256 requires at least 256 bits (32 bytes).
         if (keyBytes.length < 32) {

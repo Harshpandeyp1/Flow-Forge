@@ -23,16 +23,12 @@ public class SecurityConfig {
                         // Anyone can register an account.
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/auth/register"
+                                "/api/auth/register",
+                                "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/logout"
                         ).permitAll()
 
-                        // Public login endpoint.
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/auth/login"
-                        ).permitAll()
-
-                        // All other endpoints require authentication.
                         .anyRequest().authenticated()
                 )
           .oauth2ResourceServer(oauth2 ->
