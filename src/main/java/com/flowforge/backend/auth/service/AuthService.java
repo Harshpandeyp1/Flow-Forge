@@ -1,14 +1,10 @@
 package com.flowforge.backend.auth.service;
 
-
-
 import com.flowforge.backend.auth.dto.AuthResponse;
 import com.flowforge.backend.auth.dto.LoginRequest;
 import com.flowforge.backend.user.entity.User;
 import com.flowforge.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-
-
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -29,9 +25,9 @@ public class AuthService {
     @Value("${app.jwt.expiration}")
     private long expirationSeconds;
 
-    // Authenticates the user and issues both tokens.
+    // Authenticates the user and creates both tokens.
     @Transactional
-    public AuthResponse login(LoginRequest request) {
+    public AuthResult login(LoginRequest request) {
 
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new ResponseStatusException(
@@ -54,12 +50,12 @@ public class AuthService {
         String refreshToken =
                 refreshTokenService.createRefreshToken(user);
 
-        return buildAuthResponse(user, accessToken, refreshToken);
+        return buildAuthResult(user, accessToken, refreshToken);
     }
 
-    // Exchanges a valid refresh token for a new token pair.
+    // Rotates the refresh token and generates a new access token.
     @Transactional
-    public AuthResponse refresh(String rawRefreshToken) {
+    public AuthResult refresh(String rawRefreshToken) {
 
         RefreshTokenService.RotatedToken rotated =
                 refreshTokenService.rotateRefreshToken(rawRefreshToken);
@@ -68,28 +64,35 @@ public class AuthService {
 
         String accessToken = jwtService.generateToken(user);
 
-        return buildAuthResponse(
+        return buildAuthResult(
                 user,
                 accessToken,
                 rotated.refreshToken()
         );
     }
 
-    private AuthResponse buildAuthResponse(
+    private AuthResult buildAuthResult(
             User user,
             String accessToken,
             String refreshToken
     ) {
 
-        return new AuthResponse(
+        AuthResponse response = new AuthResponse(
                 accessToken,
-                refreshToken,
                 "Bearer",
                 expirationSeconds,
-                refreshTokenService.getRefreshExpirationSeconds(),
                 user.getId(),
                 user.getName(),
                 user.getEmail()
         );
+
+        // Internal result: refresh token never enters JSON response.
+        return new AuthResult(response, refreshToken);
+    }
+
+    public record AuthResult(
+            AuthResponse response,
+            String refreshToken
+    ) {
     }
 }
