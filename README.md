@@ -52,15 +52,10 @@ FlowForge applies core Data Structures and Algorithms directly to scheduling and
 | **Directed Acyclic Graph (DAG)** | Models tasks as vertices and execution dependencies as directed edges. |
 | **Depth-First Search (DFS)** | Detects cycles (`3-color` state tracking: unvisited, visiting, visited) during workflow validation. |
 | **Kahn’s Algorithm (BFS + Indegree)** | Tracks unfinished dependencies (`indegree == 0`) to identify and dispatch all parallelizable tasks simultaneously. |
-| **Critical Path Method (CPM)** | Computes the longest weighted dependency chain to estimate minimum theoretical workflow completion time. |
-| **PriorityQueue (Min/Max Heap)** | Orders ready tasks based on priority, SLA deadlines, or critical path weight. |
-| **HashMap & HashSet** | Provides $O(1)$ adjacency list lookups, state transitions, and visited/completed node tracking. |
 
-### Concurrency Example
+---
 
-Given a diamond dependency graph:
+## Quick Start
 
-```text
-    ┌──► Task B ──┐
-Task A            ├──► Task D
-    └──► Task C ──┘
+```bash
+docker compose up -d
