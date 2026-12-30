@@ -109,6 +109,12 @@ public class AuthController {
                             result.response()
                     ));
 
+        } catch (RefreshTokenService.ConcurrentRefreshException exception) {
+
+            // Do not clear the refresh cookie: a concurrent request already rotated it.
+            return ResponseEntity.status(exception.getStatusCode())
+                    .body(ApiResponse.failure("Session refresh already in progress"));
+
         } catch (org.springframework.web.server.ResponseStatusException exception) {
 
             // Clear invalid or expired cookies.

@@ -22,6 +22,8 @@ import java.util.HexFormat;
 @RequiredArgsConstructor
 public class RefreshTokenService {
 
+    private static final long ROTATION_RACE_GRACE_SECONDS = 10;
+
     private final RefreshTokenRepository refreshTokenRepository;
 
     private final SecureRandom secureRandom = new SecureRandom();
@@ -87,6 +89,7 @@ public class RefreshTokenService {
     public RotatedToken rotateRefreshToken(String rawToken) {
 
         String tokenHash = hashToken(rawToken);
+        LocalDateTime now = LocalDateTime.now();
 
         RefreshToken oldToken = refreshTokenRepository
                 .findByTokenHashForUpdate(tokenHash)
@@ -95,17 +98,28 @@ public class RefreshTokenService {
                         "Invalid refresh token"
                 ));
 
-        if (oldToken.isRevoked()
-                || oldToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+        if (oldToken.getExpiresAt().isBefore(now)) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Refresh token is expired"
+            );
+        }
+
+        if (oldToken.isRevoked()) {
+            if (oldToken.getReplacedAt() != null
+                    && oldToken.getReplacedAt().isAfter(now.minusSeconds(ROTATION_RACE_GRACE_SECONDS))) {
+                throw new ConcurrentRefreshException();
+            }
 
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Refresh token is expired or revoked"
+                    "Refresh token is revoked"
             );
         }
 
         // Prevent the old refresh token from being reused.
         oldToken.setRevoked(true);
+        oldToken.setReplacedAt(now);
 
         // Issue a replacement token for the same user.
         String newToken = createRefreshToken(oldToken.getUser());
@@ -128,4 +142,10 @@ public class RefreshTokenService {
     }
 
     public record RotatedToken(User user, String refreshToken) {}
+
+    public static class ConcurrentRefreshException extends ResponseStatusException {
+        public ConcurrentRefreshException() {
+            super(HttpStatus.CONFLICT, "Refresh token was just rotated by a concurrent request");
+        }
+    }
 }

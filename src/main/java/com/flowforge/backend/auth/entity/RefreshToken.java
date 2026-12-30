@@ -37,6 +37,9 @@ public class RefreshToken {
     @Column(nullable = false)
     private boolean revoked;
 
+    // Set when revoked by rotation so concurrent refresh races don't wipe the new cookie.
+    private LocalDateTime replacedAt;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
