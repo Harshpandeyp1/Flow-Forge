@@ -25,4 +25,9 @@ public interface ExecutionRepository
     List<Execution> findByWorkflow_IdOrderByCreatedAtDesc(
             Long workflowId
     );
+
+    // Count all executions belonging to a user's workflows.
+    long countByWorkflow_User_Id(Long userId);
+
+
 }
